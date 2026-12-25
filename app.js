@@ -1,4 +1,4 @@
-window.OCA_BOOT={"mode":"enc","version":"v1.15"};
+window.OCA_BOOT={"mode":"enc","version":"v1.16"};
 const ICONS={"home":"<path d=\"M3.5 11.5 12 4l8.5 7.5\"/><path d=\"M6 9.8V20h4.5v-5.5h3V20H18V9.8\"/>","calendar":"<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"2\"/><path d=\"M3.5 10h17M8 3v4M16 3v4\"/><path d=\"M7.5 13.5h1M11.5 13.5h1M15.5 13.5h1M7.5 17h1M11.5 17h1\"/>","train":"<rect x=\"5.5\" y=\"3\" width=\"13\" height=\"13.5\" rx=\"3\"/><path d=\"M5.5 10h13M9.5 5.5h5\"/><circle cx=\"9\" cy=\"13.3\" r=\".9\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"15\" cy=\"13.3\" r=\".9\" fill=\"currentColor\" stroke=\"none\"/><path d=\"m8.5 16.5-2.2 4M15.5 16.5l2.2 4M7.4 19h9.2\"/>","bed":"<path d=\"M4 12.5V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4.5\"/><path d=\"M7 12.5v-2.2a1 1 0 0 1 1-1h2.6a1 1 0 0 1 1 1v2.2M12.4 12.5v-2.2a1 1 0 0 1 1-1H16a1 1 0 0 1 1 1v2.2\"/><rect x=\"2.5\" y=\"12.5\" width=\"19\" height=\"5.5\" rx=\"1.6\"/><path d=\"M4.5 18v2.5M19.5 18v2.5\"/>","compass":"<circle cx=\"12\" cy=\"12\" r=\"8.8\"/><path d=\"m15.8 8.2-2.3 5.3-5.3 2.3 2.3-5.3z\"/>","map":"<path d=\"M2.5 6.5v14l6-3 7 3 6-3v-14l-6 3-7-3z\"/><path d=\"M8.5 3.5v14M15.5 6.5v14\"/>","passport":"<rect x=\"5.5\" y=\"3\" width=\"13\" height=\"18\" rx=\"2\"/><circle cx=\"12\" cy=\"10.5\" r=\"3.2\"/><path d=\"M8.8 10.5h6.4M12 7.3c-1 1-1.4 2-1.4 3.2s.4 2.2 1.4 3.2c1-1 1.4-2 1.4-3.2S13 8.3 12 7.3M9 17h6\"/>","wifi":"<path d=\"M3.5 9.5a12 12 0 0 1 17 0M6.5 12.8a7.6 7.6 0 0 1 11 0M9.5 16a3.3 3.3 0 0 1 5 0\"/><circle cx=\"12\" cy=\"19\" r=\".9\" fill=\"currentColor\"/>","wallet":"<path d=\"M19 9.5V7a2 2 0 0 0-2-2H5.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H17a2 2 0 0 0 2-2v-3.5\"/><path d=\"M20.5 9.5h-5a2.5 2.5 0 0 0 0 5h5z\"/>","shield":"<path d=\"M12 3.5 19 6v5.5c0 4.3-3 7.6-7 9-4-1.4-7-4.7-7-9V6z\"/><path d=\"m9 12 2.2 2.2L15.5 10\"/>","grid":"<rect x=\"4\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"13\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"4\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"13\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.5\"/>"};
 const MapOpen=(()=>{
 
@@ -208,7 +208,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   const ph = () => Core.phase(T, now());
 
   // ── 작은 조각 ──
-  const ST = { ok: ['확정', 'ok'], book: ['예약 필요', 'wait'], reply: ['답 기다림', 'wait'], spot: ['현장에서', ''], pick: ['둘 중 하나', 'wait'], drop: ['취소 대상', 'bad'], todo: ['할 일', 'wait'], none: ['예비', ''], free: ['자유', ''], plan: ['신청 예정', 'wait'], check: ['확인 필요', 'bad'] };
+  const ST = { ok: ['확정', 'ok'], book: ['PENDING · 예약 전', 'wait'], reply: ['PENDING · 답 기다림', 'wait'], spot: ['현장에서', ''], pick: ['둘 중 하나', 'wait'], drop: ['취소 대상', 'bad'], todo: ['할 일', 'wait'], none: ['예비', ''], free: ['자유', ''], plan: ['신청 예정', 'wait'], check: ['확인 필요', 'bad'] };
   const tag = (k) => { const [t, c] = ST[k] || ['확인 필요', 'bad']; return `<span class="tag ${c}">${t}</span>`; };
   const stag = (s) => s.st === 'ok' ? '<span class="tag ok">예약 확정</span>' : tag(s.st); // 예약과 결제는 다르다. 결제는 따로 적는다
   const PS = { V: ['공식 확인', 'ok'], S: ['자료로 확인', ''], M: ['지도 자료만', 'wait'] };
@@ -240,7 +240,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   // ── 요금: 보통 값과 부른 값을 견준다 ──
   const SG = { INR: '₹', USD: 'US$', EUR: '€', LKR: 'LKR ', MYR: 'RM ', NPR: 'NPR ', KRW: '' };
   const cash = (n, c) => c === 'KRW' ? won(n) : SG[c] + Number(n).toLocaleString('ko-KR'), inWon = (n, c) => c === 'KRW' ? '' : `약 ${won(Math.round(n * rateOf(c) / 100) * 100)}`;
-  const WD2 = { VERIFIED: ['확인됨', 'ok'], CONFIRMED: ['확정', 'ok'], ESTIMATED: ['예상', ''], PENDING: ['미확인', 'wait'], QUOTE: ['견적 · 확정 전', 'wait'] };
+  const WD2 = { VERIFIED: ['확인됨', 'ok'], CONFIRMED: ['확정', 'ok'], ESTIMATED: ['예상', ''], PENDING: ['PENDING · 미확인', 'wait'], QUOTE: ['PENDING · 견적', 'wait'] };
   const fst = (f) => WD2[f.k === 'fixed' && f.st === 'PENDING' ? 'QUOTE' : f.st] || WD2.PENDING;
   const LV = { ok: ['초록 · 보통 값이에요', 'go'], ask: ['노랑 · 보통 값보다 높아요. 통행료, 짐값, 차 등급, 시간대 할증 때문인지 확인하세요', 'warn'], high: ['빨강 · 보통 값보다 많이 높아요. 바가지라는 뜻은 아니에요. 할증과 차 등급을 보고, 타기 전에 다른 앱이나 차와 비교하세요', 'bad'], low: ['노랑 · 너무 싸요. 가게에 들르는 조건인지 물어보세요', 'warn'] };
   const range = (f) => f.k === 'fixed' ? (f.amt ? `${cash(f.amt, f.cur)} (${inWon(f.amt, f.cur)})` : '무료') : `${cash(f.lo, f.cur)} ~ ${cash(f.hi, f.cur)}${f.cur === 'KRW' ? '' : ` (약 ${won(Math.round(f.lo * rateOf(f.cur) / 100) * 100)} ~ ${won(Math.round(f.hi * rateOf(f.cur) / 100) * 100)})`}`;
@@ -271,7 +271,7 @@ if (typeof module !== 'undefined') module.exports = Core;
       ${i.trouble ? `<div class="card warn" style="margin:12px 0 0"><b>${T.fares.call?.legs[i.id] ? '차가 안 잡히거나 문제가 생기면' : '문제가 생기면'}</b><br>${esc(swap(i.trouble))}</div>` : ''}
       ${i.list ? `<ul class="chk">${i.list.map((x, n) => inDay && d.todo.includes(x) ? '' : check(i.id + n, x)).join('')}</ul>` : ''}
       ${to && !fly ? btns(link(Core.mapDir(Core.pq(to)), '여기서 길찾기', 'p'), link(Core.mapDir(Core.pq(to), Core.pq(from), train ? 'transit' : 'driving'), '전체 구간 지도')) : fly && to ? btns(link(Core.mapDir(Core.pq(from)), '출발 공항 길찾기', 'p')) : ''}
-      ${i.call ? talk(i.alt?.[pk()] && T.stays[i.call]?.st === 'pick' ? pk() : i.call, i.msg) : ''}</section>`;
+      ${i.mail ? `<h3>메일 증빙</h3><ul class="mail">${i.mail.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}${i.call ? talk(i.alt?.[pk()] && T.stays[i.call]?.st === 'pick' ? pk() : i.call, i.msg) : ''}</section>`;
   }
   function stayMini(k) {
     const s = T.stays[k];
