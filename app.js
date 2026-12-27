@@ -1,4 +1,4 @@
-window.OCA_BOOT={"mode":"enc","version":"v1.17"};
+window.OCA_BOOT={"mode":"enc","version":"v1.18"};
 const ICONS={"home":"<path d=\"M3.5 11.5 12 4l8.5 7.5\"/><path d=\"M6 9.8V20h4.5v-5.5h3V20H18V9.8\"/>","calendar":"<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"2\"/><path d=\"M3.5 10h17M8 3v4M16 3v4\"/><path d=\"M7.5 13.5h1M11.5 13.5h1M15.5 13.5h1M7.5 17h1M11.5 17h1\"/>","train":"<rect x=\"5.5\" y=\"3\" width=\"13\" height=\"13.5\" rx=\"3\"/><path d=\"M5.5 10h13M9.5 5.5h5\"/><circle cx=\"9\" cy=\"13.3\" r=\".9\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"15\" cy=\"13.3\" r=\".9\" fill=\"currentColor\" stroke=\"none\"/><path d=\"m8.5 16.5-2.2 4M15.5 16.5l2.2 4M7.4 19h9.2\"/>","bed":"<path d=\"M4 12.5V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4.5\"/><path d=\"M7 12.5v-2.2a1 1 0 0 1 1-1h2.6a1 1 0 0 1 1 1v2.2M12.4 12.5v-2.2a1 1 0 0 1 1-1H16a1 1 0 0 1 1 1v2.2\"/><rect x=\"2.5\" y=\"12.5\" width=\"19\" height=\"5.5\" rx=\"1.6\"/><path d=\"M4.5 18v2.5M19.5 18v2.5\"/>","compass":"<circle cx=\"12\" cy=\"12\" r=\"8.8\"/><path d=\"m15.8 8.2-2.3 5.3-5.3 2.3 2.3-5.3z\"/>","map":"<path d=\"M2.5 6.5v14l6-3 7 3 6-3v-14l-6 3-7-3z\"/><path d=\"M8.5 3.5v14M15.5 6.5v14\"/>","passport":"<rect x=\"5.5\" y=\"3\" width=\"13\" height=\"18\" rx=\"2\"/><circle cx=\"12\" cy=\"10.5\" r=\"3.2\"/><path d=\"M8.8 10.5h6.4M12 7.3c-1 1-1.4 2-1.4 3.2s.4 2.2 1.4 3.2c1-1 1.4-2 1.4-3.2S13 8.3 12 7.3M9 17h6\"/>","wifi":"<path d=\"M3.5 9.5a12 12 0 0 1 17 0M6.5 12.8a7.6 7.6 0 0 1 11 0M9.5 16a3.3 3.3 0 0 1 5 0\"/><circle cx=\"12\" cy=\"19\" r=\".9\" fill=\"currentColor\"/>","wallet":"<path d=\"M19 9.5V7a2 2 0 0 0-2-2H5.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H17a2 2 0 0 0 2-2v-3.5\"/><path d=\"M20.5 9.5h-5a2.5 2.5 0 0 0 0 5h5z\"/>","shield":"<path d=\"M12 3.5 19 6v5.5c0 4.3-3 7.6-7 9-4-1.4-7-4.7-7-9V6z\"/><path d=\"m9 12 2.2 2.2L15.5 10\"/>","grid":"<rect x=\"4\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"13\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"4\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"13\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.5\"/>"};
 const MapOpen=(()=>{
 
@@ -131,6 +131,31 @@ function openShare(cfg, say) {
 }
 
 return{shareIcon,openShare}})();
+const Cover=(()=>{
+
+
+function coverCheck(c) { // 자료가 틀리면 무엇이 틀렸는지 글로 준다. 맞으면 빈 글. 만들 때(build) 부른다
+  const num = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite); const txt = (x) => typeof x === 'string' && x.trim(), geo = (a) => num(a, 2) && Math.abs(a[0]) <= 90 && Math.abs(a[1]) <= 180; if (!c || !num(c.box, 4)) return '지도 범위'; if (!txt(c.line)) return '한 줄 소개'; const [L, R, T, B] = c.box;
+  if (!(R > L && R - L === T - B)) return '지도는 정사각형이어야 함'; if (!geo(c.home)) return '출발지'; if (!Array.isArray(c.stops) || !c.stops.length) return '나라가 없음';
+  for (const s of c.stops) { if (!txt(s?.n) || !geo(s.ll)) return '나라 자료'; if (!['left', 'right', 'below', 'above'].includes(s.at)) return '이름 자리: ' + s.n; if (!(s.ll[1] > L && s.ll[1] < R && s.ll[0] < T && s.ll[0] > B)) return '지도 밖의 나라: ' + s.n + '. tests/tools/make_cover_map.mjs로 지도를 넓힌다'; } return '';
+}
+const coverHtml = (cfg, o, esc) => `<section class="cover"><div class="ct"><h1><span>${esc(o.brand)}</span> <b>${esc(o.name)}</b></h1><p>${esc(cfg.line)}</p></div><div class="cm"><i style="background-image:url('${esc(o.img)}')"></i><svg role="img" aria-label="${esc('여행하는 길: ' + cfg.stops.map((s) => s.n).join(', '))}"></svg></div><div class="cg"><p class="cl">${esc(o.now)}</p>${o.links.map(([h, t]) => `<a href="#${esc(h)}">${esc(t)}</a>`).join('')}<small>위성사진: NASA Earth Observatory</small></div></section>`;
+function coverFit(cfg, w, h) { // 모든 나라와 이름이 들어가는 가장 큰 크기. k는 지도 그림 한 변의 길이
+  const [L, R, T, B] = cfg.box, D = R - L, la = cfg.stops.map((s) => s.ll[0]), lo = cfg.stops.map((s) => s.ll[1]), mid = (a) => (Math.min(...a) + Math.max(...a)) / 2, span = (a) => Math.max(...a) - Math.min(...a);
+  let k = Math.min(w * D / (span(lo) + 11.5), h * D / (span(la) + 5.5)); if (w >= 600 && k > w * .94) k = w;
+  const keep = (v, size) => k >= size ? Math.min(Math.max(v, 0), k - size) : (k - size) / 2;
+  return { k, x: keep((mid(lo) - 2.5 - L) / D * k - w / 2, w), y: k >= h ? keep((T - mid(la)) / D * k - h / 2, h) : (T - mid(la)) / D * k - h / 2, at: ([a, o]) => [(o - L) / D * k, (T - a) / D * k] };
+}
+function coverDraw(root, cfg, esc) {
+  const v = root.querySelector('.cm svg'), i = root.querySelector('.cm i'); if (!v || !cfg.stops?.length) return; const w = v.clientWidth, h = v.clientHeight; if (!w || !h) return;
+  const F = coverFit(cfg, w, h), P = (ll) => { const [x, y] = F.at(ll); return [x - F.x, y - F.y]; }, q = cfg.stops.map((s) => P(s.ll)), home = P(cfg.home), f = Math.max(18, Math.min(24, w * .05)), n = (x) => x.toFixed(1);
+  i.style.left = -F.x + 'px'; i.style.top = -F.y + 'px'; i.style.width = i.style.height = F.k + 'px'; i.classList.toggle('side', F.k < w - 1);
+  const arc = ([a, b], [c, d], r) => `M${n(a)} ${n(b)}Q${n((a + c) / 2 + (d - b) * r)} ${n((b + d) / 2 - (c - a) * r)} ${n(c)} ${n(d)}`;
+  const legs = q.slice(1).map((c, j) => [arc(q[j], c, Math.abs(c[1] - q[j][1]) > Math.abs(c[0] - q[j][0]) ? -.16 : j ? -.12 : .3), 0]);
+  v.innerHTML = `<g class="r">${[[arc(home, q[0], w < 600 ? -.16 : -.05), 1], ...legs, [arc(q[q.length - 1], home, .16), 1]].map(([d, dot]) => `<path d="${d}"${dot ? ' class="dot"' : ''}/>`).join('')}</g>` + cfg.stops.map((s, j) => { const [x, y] = q[j], [dx, dy, a] = { left: [-13, 7, 'end'], right: [13, 7, 'start'], below: [0, f + 12, 'middle'], above: [26, -16, 'end'] }[s.at] ?? [0, f + 12, 'middle']; return `<circle cx="${n(x)}" cy="${n(y)}" r="7"/><text x="${n(a === 'end' ? Math.min(x + dx, w - 10) : x + dx)}" y="${n(y + dy)}" text-anchor="${a}" font-size="${f}">${esc(s.n)}</text>`; }).join('');
+}
+
+return{coverCheck,coverHtml,coverDraw}})();
 // 여행 정보 잠그기. 비밀문장 → PBKDF2(SHA-256, 60만 번) → AES-256-GCM. 비밀문장과 풀린 내용은 저장하지 않는다.
 const Vault = (() => {
   const un = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -519,22 +544,30 @@ if (typeof module !== 'undefined') module.exports = Core;
   }
   async function ready() { // 비행기 모드에서 열 준비가 됐는지 실제 저장소를 보고 말한다
     const e = $('ready'); if (!e) return; if (window.PICS_DATA) { e.textContent = '이 파일 안에 모두 들어 있어 인터넷 없이도 열려요.'; return; }
-    const c = navigator.serviceWorker?.controller && await caches.open((await caches.keys()).find((k) => k.startsWith('oca-')) || 'oca-none').catch(() => null), n = c ? (await c.keys()).filter((r) => r.url.includes('/img/')).length : 0, all = new Set(T.days.map((d) => d.img).filter(Boolean)).size;
+    const c = navigator.serviceWorker?.controller && await caches.open((await caches.keys()).find((k) => k.startsWith('oca-')) || 'oca-none').catch(() => null), n = c ? (await c.keys()).filter((r) => r.url.includes('/img/')).length : 0, all = new Set([T.cover?.img, ...T.days.map((d) => d.img)].filter(Boolean)).size;
     e.textContent = !c ? '아직 인터넷 없이 열 준비가 안 됐어요. 인터넷이 될 때 앱을 닫았다 다시 열어 주세요.' : n < all ? `인터넷 없이 열 수 있어요. 사진은 ${n}/${all}장 저장했어요.` : '인터넷 없이 열 준비가 모두 끝났어요.';
   }
   const more = () => { const inst = Install.installMode(Install.installEnv(navigator.userAgent, { standalone: matchMedia('(display-mode: standalone)').matches, hasPrompt: !!ask, maxTouch: navigator.maxTouchPoints, platform: navigator.platform })); const web = location.protocol.startsWith('http') && navigator.serviceWorker; setTimeout(ready, 30); return `<h1>전체 메뉴</h1>${menu()}<p class="sub" id="ready" role="status"></p><h2>이 앱</h2><section class="card">${web && inst === 'prompt' ? btns('<button class="b p" data-act="install">휴대폰에 설치하기</button>') : web && inst === 'android' ? '<p>브라우저 메뉴 → 홈 화면에 추가를 눌러 설치해요.</p>' : ''}<p>인터넷 없이 열리는 것: 30일 일정, 숙소와 주소, 교통, 예약 상태, 관광 설명, 긴급전화, 가계부</p><p>인터넷이 필요한 것: 지도, WhatsApp, 날씨, 예약 사이트</p><p class="sub">버전 ${esc(window.OCA_BOOT?.version || '')}</p></section>${btns('<button class="b" data-act="preview">다른 날짜로 미리 보기</button>', window.OCA_BOOT?.mode === 'enc' ? '<button class="b r" data-act="lock">잠그기</button>' : '')}`; };
   const preview = () => `<h1>다른 날짜로 미리 보기</h1><p>그날 아침 화면이 어떻게 보이는지 시험해요. 진짜 날짜는 바뀌지 않아요.</p>${btns('<button class="b p" data-shift="0">진짜 오늘로 돌아가기</button>')}<div class="tabs" style="margin-top:14px">${T.days.map((d) => `<button data-shift="${d.n}">DAY ${d.n}<small style="margin-left:6px">${Core.kdate(d.date, false)}</small></button>`).join('')}<button data-shift="31">여행 뒤</button></div>`;
 
+  // ── 첫 화면 ── 앱을 열면 먼저 나온다. 위의 이름을 누르면 다시 볼 수 있다
+  function cover() {
+    const p = ph(), [now, links] = p.phase === 'pre' ? [`출발까지 ${p.left}일`, [['today', '출국 준비 보기'], ['days', '30일 일정 보기']]] : p.phase === 'post' ? ['30일 여행을 마쳤어요', [['days', '30일 다시 보기'], ['money', '가계부와 정산']]] : [`${p.day.n}일째, ${city(p.day.city).ko}`, [['today', '오늘 일정 보기'], ['days', '30일 일정'], ['money', '가계부']]];
+    return Cover.coverHtml(T.cover, { brand: 'ONE CLICK', name: 'ASIA', img: pic(T.cover.img), now, links }, esc);
+  }
+  const fit = () => { if (T && parse()[0] === 'cover') try { Cover.coverDraw($('main'), T.cover, esc); } catch { /* 지도를 못 그려도 단추와 SOS는 그대로 쓴다 */ } }; addEventListener('resize', fit);
+
   // ── 화면 바꾸기 ──
-  const V = { today, days, day: (n) => day(+n), transport, leg, stay, explore, place, map, entry, net: netv, money, sos, more, preview };
+  const V = { cover, today, days, day: (n) => day(+n), transport, leg, stay, explore, place, map, entry, net: netv, money, sos, more, preview };
   const BAR = [['today', 'home', '오늘'], ['days', 'calendar', '30일'], ['explore', 'compass', '둘러보기'], ['money', 'wallet', '가계부'], ['more', 'grid', '메뉴']];
-  const parse = () => { const h = decodeURIComponent(location.hash.slice(1)).split('/'); return Object.hasOwn(V, h[0]) ? h : ['today']; };
+  const parse = () => { let h; try { h = decodeURIComponent(location.hash.slice(1)).split('/'); } catch { h = ['today']; } if (!h[0]) h = ['cover']; return Object.hasOwn(V, h[0]) && (h[0] !== 'cover' || !T || !Cover.coverCheck(T.cover)) ? h : ['today']; }; // 깨진 주소, 모르는 주소, 첫 화면 자료가 틀렸을 때는 오늘 화면
   function draw(keep) {
     const [v, a, b] = parse(); if (!T && v !== 'sos') return locked();
-    $('top').innerHTML = `${v !== 'today' ? '<button class="back" data-act="back" aria-label="뒤로">‹</button>' : ''}<div class="t">ONE CLICK ASIA<small>HELLO VOYAGER</small></div>${top2}`;
+    document.body.classList.toggle('cv', v === 'cover');
+    $('top').innerHTML = v === 'cover' ? `<span class="logo" role="img" aria-label="HELLO VOYAGER"></span>${top2}` : `${v !== 'today' ? '<button class="back" data-act="back" aria-label="뒤로">‹</button>' : ''}<${T ? 'a href="#cover"' : 'div'} class="t">ONE CLICK ASIA<small>HELLO VOYAGER</small></${T ? 'a' : 'div'}>${top2}`;
     $('bar').innerHTML = T ? BAR.map(([h, i, t]) => `<a href="#${h}" ${h === v || (h === 'days' && v === 'day') || (h === 'explore' && v === 'place') ? 'aria-current="page"' : ''}>${ic(i)}${t}</a>`).join('') : '';
     $('main').innerHTML = (shift && T ? `<section class="card prev"><b>미리 보기 중이에요.</b> 진짜 오늘이 아니에요.${btns('<button class="b" data-shift="0">진짜 오늘로 돌아가기</button>')}</section>` : '') + V[v](a, b);
-    fixMaps(); if (v === 'money') conv(); if (!keep) { scrollTo(0, 0); $('main').focus({ preventScroll: true }); }
+    fit(); fixMaps(); if (v === 'money') conv(); if (!keep) { scrollTo(0, 0); $('main').focus({ preventScroll: true }); }
   }
   function fixMaps() { for (const a of $('main').querySelectorAll('a[href^="https://www.google.com/maps"]')) { const u = MapOpen.mapOpenUrl(a.href); if (u !== a.href) { a.href = u; a.removeAttribute('target'); } } }
   function conv() { const f = document.querySelector('[data-form=exp]'); if (!f) return; const a = Core.parseAmt(f.amt.value), e = editing && S.exp.find((x) => x.id === editing), r = e && e.cur === f.cur.value ? e.rate : rateOf(f.cur.value); $('conv').textContent = a ? `약 ${won(Core.krw(a, r))} (1 ${f.cur.value} = ${r}원)` : ''; }
@@ -586,13 +619,14 @@ if (typeof module !== 'undefined') module.exports = Core;
     else if (f.dataset.form === 'open') { const b = f.querySelector('button'); b.disabled = true; b.textContent = '여는 중'; Vault.open(F.pw, F.keep === 'on').then((t) => { T = t; Core.names(T.people); navigator.storage?.persist?.(); draw(); }).catch((x) => { b.disabled = false; b.textContent = '열기'; toast(x?.name === 'OperationError' ? '비밀문장이 맞지 않아요' : '여행 정보를 받지 못했어요. 인터넷을 켜고 다시 눌러 주세요.'); }); }
   });
   function locked() {
+    document.body.classList.remove('cv');
     $('top').innerHTML = '<div class="t">ONE CLICK ASIA<small>HELLO VOYAGER</small></div>' + top2; $('bar').innerHTML = '';
     const env = Install.installEnv(navigator.userAgent), here = location.href.split('#')[0];
     $('main').innerHTML = (env.inApp ? `<section class="card warn"><h3>Chrome에서 열어 주세요</h3><p>카카오톡 같은 앱 안에서 열면 기록이 남지 않고 설치도 안 돼요.</p>${env.android ? btns(`<a class="b p" href="${esc('intent://' + here.replace(/^https?:\/\//, '') + '#Intent;scheme=' + location.protocol.slice(0, -1) + ';package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(here) + ';end')}">Chrome에서 열기</a>`) : ''}</section>` : '') + '<h1>우리 여행 열기</h1><section class="card"><form data-form="open"><label class="f">비밀문장<input type="password" name="pw" autocomplete="current-password" required></label><label style="display:flex;gap:12px;align-items:center;min-height:48px"><input type="checkbox" name="keep" checked style="width:26px;height:26px">이 휴대폰에서 기억하기</label><button class="b p">열기</button></form><p class="sub" style="margin-top:12px">여행 정보는 잠긴 채로 저장돼 있어요. SOS는 잠겨 있어도 열려요.</p></section>';
   }
   setInterval(() => { if (!T || document.hidden) return; for (const e of document.querySelectorAll('[data-tz]')) e.textContent = Core.hm(Core.local(now(), +e.dataset.tz).min); }, 15000);
   let seen = ''; const mark = () => { const p = ph(); return p.phase + (p.day?.n || p.left || '') + (Core.nextMove(T, now())?.item.id || ''); };
-  document.addEventListener('visibilitychange', () => { if (T && !document.hidden && parse()[0] === 'today' && mark() !== seen) { seen = mark(); draw(1); } });
+  document.addEventListener('visibilitychange', () => { if (T && !document.hidden && ['today', 'cover'].includes(parse()[0]) && mark() !== seen) { seen = mark(); draw(1); } });
   addEventListener('hashchange', () => { if (parse()[0] !== 'money') editing = null; draw(); });
 
   async function boot() {
