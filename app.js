@@ -1,4 +1,4 @@
-window.OCA_BOOT={"mode":"enc","version":"v1.16"};
+window.OCA_BOOT={"mode":"enc","version":"v1.17"};
 const ICONS={"home":"<path d=\"M3.5 11.5 12 4l8.5 7.5\"/><path d=\"M6 9.8V20h4.5v-5.5h3V20H18V9.8\"/>","calendar":"<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"2\"/><path d=\"M3.5 10h17M8 3v4M16 3v4\"/><path d=\"M7.5 13.5h1M11.5 13.5h1M15.5 13.5h1M7.5 17h1M11.5 17h1\"/>","train":"<rect x=\"5.5\" y=\"3\" width=\"13\" height=\"13.5\" rx=\"3\"/><path d=\"M5.5 10h13M9.5 5.5h5\"/><circle cx=\"9\" cy=\"13.3\" r=\".9\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"15\" cy=\"13.3\" r=\".9\" fill=\"currentColor\" stroke=\"none\"/><path d=\"m8.5 16.5-2.2 4M15.5 16.5l2.2 4M7.4 19h9.2\"/>","bed":"<path d=\"M4 12.5V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4.5\"/><path d=\"M7 12.5v-2.2a1 1 0 0 1 1-1h2.6a1 1 0 0 1 1 1v2.2M12.4 12.5v-2.2a1 1 0 0 1 1-1H16a1 1 0 0 1 1 1v2.2\"/><rect x=\"2.5\" y=\"12.5\" width=\"19\" height=\"5.5\" rx=\"1.6\"/><path d=\"M4.5 18v2.5M19.5 18v2.5\"/>","compass":"<circle cx=\"12\" cy=\"12\" r=\"8.8\"/><path d=\"m15.8 8.2-2.3 5.3-5.3 2.3 2.3-5.3z\"/>","map":"<path d=\"M2.5 6.5v14l6-3 7 3 6-3v-14l-6 3-7-3z\"/><path d=\"M8.5 3.5v14M15.5 6.5v14\"/>","passport":"<rect x=\"5.5\" y=\"3\" width=\"13\" height=\"18\" rx=\"2\"/><circle cx=\"12\" cy=\"10.5\" r=\"3.2\"/><path d=\"M8.8 10.5h6.4M12 7.3c-1 1-1.4 2-1.4 3.2s.4 2.2 1.4 3.2c1-1 1.4-2 1.4-3.2S13 8.3 12 7.3M9 17h6\"/>","wifi":"<path d=\"M3.5 9.5a12 12 0 0 1 17 0M6.5 12.8a7.6 7.6 0 0 1 11 0M9.5 16a3.3 3.3 0 0 1 5 0\"/><circle cx=\"12\" cy=\"19\" r=\".9\" fill=\"currentColor\"/>","wallet":"<path d=\"M19 9.5V7a2 2 0 0 0-2-2H5.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H17a2 2 0 0 0 2-2v-3.5\"/><path d=\"M20.5 9.5h-5a2.5 2.5 0 0 0 0 5h5z\"/>","shield":"<path d=\"M12 3.5 19 6v5.5c0 4.3-3 7.6-7 9-4-1.4-7-4.7-7-9V6z\"/><path d=\"m9 12 2.2 2.2L15.5 10\"/>","grid":"<rect x=\"4\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"13\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"4\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"13\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.5\"/>"};
 const MapOpen=(()=>{
 
@@ -70,6 +70,67 @@ async function checkVersion({ fetchJson, mine }) {
 }
 
 return{checkVersion}})();
+const Share=(()=>{
+
+const shareIcon = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
+
+function shareTargets(cfg, env) {
+  const msg = `${cfg.text}\n${cfg.url}`, e = encodeURIComponent(msg), ios = /iPhone|iPad|iPod/.test(env.ua) || (/Macintosh/.test(env.ua) && env.maxTouch > 1), phone = ios || /Android/.test(env.ua);
+  return { msg, phone, sheet: !!env.canShare, whatsapp: `https://wa.me/?text=${e}`, sms: phone ? `sms:${ios ? '&' : '?'}body=${e}` : '' };
+}
+
+function qrMatrix(text, forceMask) {
+  const b = [...new TextEncoder().encode(text)], CAP = [19, 34, 55, 80, 108], ECC = [7, 10, 15, 20, 26], i = CAP.findIndex((c) => b.length <= c - 2);
+  if (i < 0) throw Error('QR에 넣기에는 주소가 길어요');
+  const nd = CAP[i], ne = ECC[i], n = 21 + 4 * i, bits = []; const put = (v, l) => { for (let k = l - 1; k >= 0; k--) bits.push((v >> k) & 1); };
+  put(4, 4); put(b.length, 8); b.forEach((x) => put(x, 8)); put(0, Math.min(4, nd * 8 - bits.length)); while (bits.length % 8) bits.push(0);
+  const D = []; for (let k = 0; k < bits.length; k += 8) D.push(parseInt(bits.slice(k, k + 8).join(''), 2)); for (let p = 0xec; D.length < nd; p ^= 0xec ^ 0x11) D.push(p);
+  const mul = (x, y) => { let r = 0; for (; y; y >>= 1, x = (x << 1) ^ (x & 128 ? 0x11d : 0)) if (y & 1) r ^= x; return r; };
+  let g = [1]; for (let k = 0, a = 1; k < ne; k++, a = mul(a, 2)) { const h = [...g, 0]; g.forEach((c, j) => { h[j + 1] ^= mul(c, a); }); g = h; }
+  const R = [...D, ...Array(ne).fill(0)]; for (let k = 0; k < nd; k++) { const f = R[k]; if (f) for (let j = 0; j <= ne; j++) R[k + j] ^= mul(g[j], f); }
+  const code = [...D, ...R.slice(nd)].flatMap((x) => [7, 6, 5, 4, 3, 2, 1, 0].map((k) => (x >> k) & 1));
+  const M = Array.from({ length: n }, () => Array(n).fill(null)), set = (y, x, v) => { if (y >= 0 && x >= 0 && y < n && x < n) M[y][x] = v ? 1 : 0; };
+  for (const [y, x] of [[0, 0], [0, n - 7], [n - 7, 0]]) for (let r = -1; r < 8; r++) for (let c = -1; c < 8; c++) set(y + r, x + c, r >= 0 && r < 7 && c >= 0 && c < 7 && (r % 6 === 0 || c % 6 === 0 || (r > 1 && r < 5 && c > 1 && c < 5)));
+  if (i) for (let r = -2; r < 3; r++) for (let c = -2; c < 3; c++) set(n - 7 + r, n - 7 + c, Math.max(Math.abs(r), Math.abs(c)) !== 1);
+  for (let k = 8; k < n - 8; k++) { set(6, k, k % 2 === 0); set(k, 6, k % 2 === 0); }
+  const fmt = (m, Q) => { let v = (1 << 3) | m, r = v << 10; for (let k = 14; k > 9; k--) if ((r >> k) & 1) r ^= 0x537 << (k - 10); v = ((v << 10) | r) ^ 0x5412;
+    for (let k = 0; k < 15; k++) { const t = (v >> k) & 1; Q[k < 6 ? k : k < 8 ? k + 1 : n - 15 + k][8] = t; Q[8][k < 8 ? n - 1 - k : k < 9 ? 7 : 14 - k] = t; } Q[n - 8][8] = 1; };
+  fmt(0, M); const F = M.map((r) => r.map((v) => v !== null)); let p = 0;
+  for (let x = n - 1, up = true; x > 0; x -= 2, up = !up) { if (x === 6) x--; for (let k = 0; k < n; k++) { const y = up ? n - 1 - k : k; for (const c of [x, x - 1]) if (!F[y][c]) M[y][c] = code[p++] || 0; } }
+  const MK = [(y, x) => (y + x) % 2, (y) => y % 2, (y, x) => x % 3, (y, x) => (y + x) % 3, (y, x) => ((y >> 1) + Math.floor(x / 3)) % 2, (y, x) => (y * x) % 2 + (y * x) % 3, (y, x) => ((y * x) % 2 + (y * x) % 3) % 2, (y, x) => ((y + x) % 2 + (y * x) % 3) % 2];
+  const make = (m) => { const Q = M.map((r, y) => r.map((v, x) => F[y][x] ? v : v ^ (MK[m](y, x) === 0 ? 1 : 0))); fmt(m, Q); return Q; };
+  const cost = (Q) => { let s = 0; for (const L of [Q, Q[0].map((_, x) => Q.map((r) => r[x]))]) for (const r of L) { const t = r.join(''); for (const z of t.match(/0{5,}|1{5,}/g) || []) s += z.length - 2; for (const w of ['10111010000', '00001011101']) for (let k = t.indexOf(w); k >= 0; k = t.indexOf(w, k + 1)) s += 40; }
+    for (let y = 1; y < n; y++) for (let x = 1; x < n; x++) if (Q[y][x] === Q[y - 1][x] && Q[y][x] === Q[y][x - 1] && Q[y][x] === Q[y - 1][x - 1]) s += 3;
+    return s + 10 * Math.floor(Math.abs(Q.flat().reduce((a, v) => a + v, 0) * 20 / (n * n) - 10)); };
+  return forceMask != null ? make(forceMask) : MK.map((_, m) => make(m)).reduce((a, q) => cost(q) < cost(a) ? q : a);
+}
+function qrSvg(text) { // 둘레의 흰 칸 4개는 카메라가 읽는 데 꼭 필요하다
+  const M = qrMatrix(text), n = M.length + 8, d = M.flatMap((r, y) => r.map((v, x) => v ? `M${x + 4} ${y + 4}h1v1h-1z` : '')).join('');
+  return `<svg class="qr" viewBox="0 0 ${n} ${n}" role="img" aria-label="QR 코드" shape-rendering="crispEdges"><rect width="${n}" height="${n}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch { /* 아래 방법으로 한 번 더 */ }
+  const e = document.createElement('textarea'); e.value = t; e.style.cssText = 'position:fixed;opacity:0'; (document.querySelector('dialog[open]') || document.body).append(e); e.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { /* 안 되면 false */ } e.remove(); return ok;
+}
+
+function openShare(cfg, say) {
+  if (!/^https:\/\/[^\s?#@]+$/.test(cfg.url)) throw Error('공유 주소는 https 공개 대표 주소만. ?, #, @ 뒤에는 개인 정보가 붙을 수 있다');
+  if (document.querySelector('dialog.share')) return; // 이미 열려 있다
+  let qr = ''; try { qr = `<div class="q">${qrSvg(cfg.url)}<p class="sub">옆 사람은 카메라로 이 QR을 비추면 열려요</p></div>`; } catch { /* 주소가 길면 QR만 빼고 나머지는 쓴다 */ }
+  const T = shareTargets(cfg, { ua: navigator.userAgent, maxTouch: navigator.maxTouchPoints, canShare: typeof navigator.share === 'function' }), d = document.createElement('dialog'), kakao = T.phone && T.sheet;
+  d.className = 'share'; d.setAttribute('aria-labelledby', 'share-h');
+  d.innerHTML = `<div class="sh"><h2 id="share-h"></h2><button class="x" data-sh="close" aria-label="닫기">✕</button></div><p class="u"></p>
+    <div class="btns"><button class="b kko" data-sh="kakao">카카오톡</button><a class="b g" data-sh="link" target="_blank" rel="noopener noreferrer">WhatsApp</a>${T.sms ? '<a class="b" data-sh="sms">문자</a>' : ''}<button class="b" data-sh="copy">링크 복사</button>${T.sheet && !T.phone ? '<button class="b" data-sh="sheet">다른 앱으로</button>' : ''}</div>
+    <p class="sub">${kakao ? '카카오톡을 누르면 공유 창이 떠요. 거기서 카카오톡을 골라요.' : '카카오톡을 누르면 링크가 복사돼요. 대화창에 붙여 넣어요.'}${T.sms ? ' 문자가 안 열리면 링크 복사를 써요.' : ''}</p>${qr}<p class="sub n"></p><p class="st" role="status"></p>`;
+  d.querySelector('h2').textContent = cfg.title; d.querySelector('.u').textContent = cfg.url; d.querySelector('.n').textContent = cfg.note || ''; d.querySelector('[data-sh=link]').href = T.whatsapp; if (T.sms) d.querySelector('[data-sh=sms]').href = T.sms;
+  const tell = (m) => { d.querySelector('.st').textContent = m; }, copy = async (m) => tell(await copyText(cfg.url) ? m : '복사하지 못했어요. 위의 주소를 길게 눌러 복사해 주세요.');
+  const sheet = () => navigator.share({ title: cfg.title, text: cfg.text, url: cfg.url }).catch((e) => { if (e?.name !== 'AbortError') return copy('공유 창이 열리지 않아 링크를 복사했어요. 대화창에 붙여 넣어요.'); });
+  d.addEventListener('click', (e) => { if (e.target === d) return d.close(); const k = e.target.closest('[data-sh]')?.dataset.sh; if (k === 'close') d.close(); else if (k === 'copy') copy('링크를 복사했어요'); else if (k === 'sheet') sheet(); else if (k === 'kakao') kakao ? sheet() : copy('링크를 복사했어요. 카카오톡 대화창에 붙여 넣어요.'); });
+  const off = () => d.close(); d.addEventListener('close', () => { removeEventListener('hashchange', off); d.remove(); }); addEventListener('hashchange', off);
+  document.body.append(d); if (d.showModal) d.showModal(); else { d.remove(); removeEventListener('hashchange', off); copyText(cfg.url).then((k) => k ? say?.('링크를 복사했어요') : prompt('이 주소를 복사해 주세요', cfg.url)); } // 아주 옛 브라우저
+}
+
+return{shareIcon,openShare}})();
 // 여행 정보 잠그기. 비밀문장 → PBKDF2(SHA-256, 60만 번) → AES-256-GCM. 비밀문장과 풀린 내용은 저장하지 않는다.
 const Vault = (() => {
   const un = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -208,7 +269,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   const ph = () => Core.phase(T, now());
 
   // ── 작은 조각 ──
-  const ST = { ok: ['확정', 'ok'], book: ['PENDING · 예약 전', 'wait'], reply: ['PENDING · 답 기다림', 'wait'], spot: ['현장에서', ''], pick: ['둘 중 하나', 'wait'], drop: ['취소 대상', 'bad'], todo: ['할 일', 'wait'], none: ['예비', ''], free: ['자유', ''], plan: ['신청 예정', 'wait'], check: ['확인 필요', 'bad'] };
+  const ST = { ok: ['확정', 'ok'], book: ['PENDING · 예약 전', 'wait'], reply: ['PENDING · 답 기다림', 'wait'], spot: ['현장에서', ''], pick: ['둘 중 하나', 'wait'], drop: ['취소 대상', 'bad'], todo: ['할 일', 'wait'], none: ['예비', ''], free: ['자유', ''], plan: ['신청 예정', 'wait'], entryday: ['승인 전 · 공항에서 심사', 'wait'], check: ['확인 필요', 'bad'] };
   const tag = (k) => { const [t, c] = ST[k] || ['확인 필요', 'bad']; return `<span class="tag ${c}">${t}</span>`; };
   const stag = (s) => s.st === 'ok' ? '<span class="tag ok">예약 확정</span>' : tag(s.st); // 예약과 결제는 다르다. 결제는 따로 적는다
   const PS = { V: ['공식 확인', 'ok'], S: ['자료로 확인', ''], M: ['지도 자료만', 'wait'] };
@@ -216,6 +277,10 @@ if (typeof module !== 'undefined') module.exports = Core;
   const go = (h, t, c = '') => `<a class="b ${c}" href="#${h}">${t}</a>`;
   const btns = (...a) => `<div class="btns">${a.flat(2).filter(Boolean).join('')}</div>`;
   const dl = (rows) => `<dl>${rows.filter((r) => r[1]).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${/^확인 필요$/.test(v) ? '<span class="tag wait">확인 필요</span>' : esc(v)}</dd>`).join('')}</dl>`;
+  const SHARE = { url: 'https://asia.blueoceank.com', title: 'ONE CLICK ASIA 공유', text: 'ONE CLICK ASIA', note: '주소만 보내요. 여행 정보는 비밀문장이 있어야 열려요.' };
+  const top2 = `<button class="shr" data-act="share" aria-label="공유하기">${Share.shareIcon}</button><a class="sos" href="#sos">SOS</a>`;
+  const fin = (t, by) => `<li class="fin"><span aria-hidden="true">✅</span><span><span class="vh">완료: </span>${by ? `<b class="by">${esc(by)}</b> ` : ''}${esc(t)}</span></li>`; // 끝난 일. 자료에서 정하고 휴대폰에서 끄지 않는다
+  const visa = () => `<section class="card" id="visa"><h3>비자와 입국 허가</h3><p class="sub">신청, 승인, 출력은 서로 달라요. 따로 확인해요.</p>${T.visa.map((v) => `<div class="vs"><h3>${flag(v.c)} ${esc(v.n)}</h3><dl><dt>신청</dt><dd>✅ ${esc(v.apply)}</dd><dt>승인</dt><dd><span class="tag ${v.st === 'ok' ? 'ok' : 'wait'}">${esc(v.ok)}</span></dd></dl>${v.note ? `<p class="sub">${esc(v.note)}</p>` : ''}<ul class="chk">${v.todo.map(([id, x]) => check(id, x)).join('')}</ul></div>`).join('')}</section>`;
   const check = (id, t, by) => `<li><label><input type="checkbox" data-done="${esc(id)}" ${S.done[id] ? 'checked' : ''}><span>${by ? `<b class="by">${esc(by)}</b> ` : ''}${esc(t)}</span></label></li>`;
   const net = '<p class="sub">인터넷이 필요해요: 지도, WhatsApp, 날씨, 예약 사이트</p>';
   const tip = (k) => [G.cities[k].tip, T.cityTips[k]].filter(Boolean).join('. ');
@@ -291,7 +356,7 @@ if (typeof module !== 'undefined') module.exports = Core;
     return `${s.n}에서 직선 약 ${Core.kmText(d)}. ${m <= 45 ? `걸어서 약 ${m}분 (어림)` : '차로 가는 거리. 시간은 지도에서 확인'}${s.approx ? '. 숙소 위치가 정확하지 않아 차이가 날 수 있어요' : ''}`;
   }
   const placeRow = (p, day) => { const k = stayFor(p, day), d = p.ll && k ? Core.km(T.stays[k].ll, p.ll) : null, m = d != null ? Core.walkMin(d) : 0; return `<div class="card spot"><span class="side"><span class="tag ${PS[p.st][1]}">${PS[p.st][0]}</span>${link(Core.mapSearch(p.q || p.en), '지도')}</span><a class="x" href="#place/${p.id}${day ? '/' + day.n : ''}"><h3>${esc(p.ko)}<small lang="en">${esc(p.en)}</small></h3><span>${esc(p.why)}</span><br><span class="sub">이동: ${d != null ? `${esc(T.stays[k].n)}에서 직선 약 ${Core.kmText(d)}, ${m <= 45 ? `걸어서 약 ${m}분` : '차로'} (추정)` : '거리 미확인'}<br>머무는 시간: ${esc(p.stay)}</span></a></div>`; };
-  const dueCard = (days, title) => { const l = Core.dueSoon(T, now(), days).filter((d) => !S.done[d.id]); return l.length ? `<section class="card warn"><h3>${title}</h3><ul class="chk">${l.map((d) => check(d.id, d.x, d.t)).join('')}</ul></section>` : ''; };
+  const dueCard = (days, title) => { const l = Core.dueSoon(T, now(), days).filter((d) => !d.fin && !S.done[d.id]); return l.length ? `<section class="card warn"><h3>${title}</h3><ul class="chk">${l.map((d) => check(d.id, d.x, d.t)).join('')}</ul></section>` : ''; };
   const MENU = [['today', 'home', 'TODAY', '오늘의 여행'], ['days', 'calendar', '30 DAYS', '30일 일정'], ['transport', 'train', 'TRANSPORT', '교통'], ['stay', 'bed', 'STAY', '숙소'], ['explore', 'compass', 'EXPLORE', '볼 곳, 먹을 곳'], ['map', 'map', 'MAP', '지도'], ['entry', 'passport', 'ENTRY', '입국과 비자'], ['net', 'wifi', 'INTERNET', 'eSIM'], ['money', 'wallet', 'MONEY', '가계부'], ['sos', 'shield', 'SOS', '긴급 도움']];
   const menu = () => `<nav class="menu" aria-label="전체 메뉴">${MENU.map(([h, i, a, b]) => `<a href="#${h}">${ic(i)}<span>${a}<small>${b}</small></span></a>`).join('')}</nav>`;
 
@@ -313,7 +378,8 @@ if (typeof module !== 'undefined') module.exports = Core;
   function pre(p) {
     return `<section class="card hero"><div class="in"><div class="d">출국 준비 · ${Core.kdate(p.date)}</div><div class="big">출발까지 ${p.left}일</div><p class="plan">${esc(T.preText)}</p>${T.gift && p.date <= T.gift.until ? `<p class="gift">${esc(T.gift.text)}</p>` : ''}</div></section>
       ${dueCard(3, '3일 안에 할 일')}
-      <section class="card"><h3>출발 전에 끝낼 일</h3><ul class="chk">${T.deadlines.filter((d) => d.d <= T.days[0].date && (S.done[d.id] || !Core.dueSoon(T, now(), 3).some((x) => x.id === d.id))).map((d) => check(d.id, d.x, d.t)).join('')}</ul></section>
+      ${visa()}
+      <section class="card"><h3>출발 전에 끝낼 일</h3><ul class="chk">${T.deadlines.filter((d) => d.d <= T.days[0].date && (d.fin || S.done[d.id] || !Core.dueSoon(T, now(), 3).some((x) => x.id === d.id))).map((d) => d.fin ? fin(d.x, d.t) : check(d.id, d.x, d.t)).join('')}</ul></section>
       <section class="card"><h3>가방에 넣을 것</h3><ul class="chk">${T.packing.map((x, i) => check('pk' + i, x)).join('')}</ul></section>
       ${btns(go('day/1', '첫날 일정 보기', 'p'), go('entry', '입국과 비자'), go('net', 'eSIM 준비'))}<h2>전체 메뉴</h2>${menu()}${foot()}`;
   }
@@ -465,7 +531,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   const parse = () => { const h = decodeURIComponent(location.hash.slice(1)).split('/'); return Object.hasOwn(V, h[0]) ? h : ['today']; };
   function draw(keep) {
     const [v, a, b] = parse(); if (!T && v !== 'sos') return locked();
-    $('top').innerHTML = `${v !== 'today' ? '<button class="back" data-act="back" aria-label="뒤로">‹</button>' : ''}<div class="t">ONE CLICK ASIA<small>HELLO VOYAGER</small></div><a class="sos" href="#sos">SOS</a>`;
+    $('top').innerHTML = `${v !== 'today' ? '<button class="back" data-act="back" aria-label="뒤로">‹</button>' : ''}<div class="t">ONE CLICK ASIA<small>HELLO VOYAGER</small></div>${top2}`;
     $('bar').innerHTML = T ? BAR.map(([h, i, t]) => `<a href="#${h}" ${h === v || (h === 'days' && v === 'day') || (h === 'explore' && v === 'place') ? 'aria-current="page"' : ''}>${ic(i)}${t}</a>`).join('') : '';
     $('main').innerHTML = (shift && T ? `<section class="card prev"><b>미리 보기 중이에요.</b> 진짜 오늘이 아니에요.${btns('<button class="b" data-shift="0">진짜 오늘로 돌아가기</button>')}</section>` : '') + V[v](a, b);
     fixMaps(); if (v === 'money') conv(); if (!keep) { scrollTo(0, 0); $('main').focus({ preventScroll: true }); }
@@ -477,6 +543,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   const cityOn = (date) => { const d = T.days.find((x) => x.date === date); return d ? city(d.city) : date < T.days[0].date ? { ko: '출발 전', c: 'KR' } : { ko: '여행 뒤', c: 'KR' }; };
   let ask = null; addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); ask = e; if (T && parse()[0] === 'more') draw(1); });
   const ACT = {
+    share: () => Share.openShare(SHARE, toast),
     back: () => history.length > 1 ? history.back() : (location.hash = 'today'),
     preview: () => { location.hash = 'preview'; },
     cancel: () => { editing = null; draw(1); },
@@ -498,7 +565,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   });
   document.addEventListener('change', (ev) => {
     const e = ev.target, D = e.dataset;
-    if (D.done) { if (e.checked) S.done[D.done] = 1; else delete S.done[D.done]; if (!save()) e.checked = !!S.done[D.done]; } // 저장하지 못하면 표시도 되돌린다
+    if (D.done) { if (e.checked) S.done[D.done] = 1; else delete S.done[D.done]; if (!save()) e.checked = !!S.done[D.done]; for (const o of document.querySelectorAll('[data-done]')) if (o.dataset.done === D.done) o.checked = e.checked; } // 저장하지 못하면 표시도 되돌린다
     else if (D.km !== undefined) { e.form.elements.how.innerHTML = T.fares.km[e.value].map((r, i) => `<option value="${i}">${esc(r[0])}</option>`).join(''); askNow(e.form.querySelector('[data-ask]')); }
     else if (D.city !== undefined) location.hash = `explore/${e.value}`;
     else if (D.esim) { S.esim[D.esim] = e.value; if (save()) toast('저장했어요'); draw(1); }
@@ -519,7 +586,7 @@ if (typeof module !== 'undefined') module.exports = Core;
     else if (f.dataset.form === 'open') { const b = f.querySelector('button'); b.disabled = true; b.textContent = '여는 중'; Vault.open(F.pw, F.keep === 'on').then((t) => { T = t; Core.names(T.people); navigator.storage?.persist?.(); draw(); }).catch((x) => { b.disabled = false; b.textContent = '열기'; toast(x?.name === 'OperationError' ? '비밀문장이 맞지 않아요' : '여행 정보를 받지 못했어요. 인터넷을 켜고 다시 눌러 주세요.'); }); }
   });
   function locked() {
-    $('top').innerHTML = '<div class="t">ONE CLICK ASIA<small>HELLO VOYAGER</small></div><a class="sos" href="#sos">SOS</a>'; $('bar').innerHTML = '';
+    $('top').innerHTML = '<div class="t">ONE CLICK ASIA<small>HELLO VOYAGER</small></div>' + top2; $('bar').innerHTML = '';
     const env = Install.installEnv(navigator.userAgent), here = location.href.split('#')[0];
     $('main').innerHTML = (env.inApp ? `<section class="card warn"><h3>Chrome에서 열어 주세요</h3><p>카카오톡 같은 앱 안에서 열면 기록이 남지 않고 설치도 안 돼요.</p>${env.android ? btns(`<a class="b p" href="${esc('intent://' + here.replace(/^https?:\/\//, '') + '#Intent;scheme=' + location.protocol.slice(0, -1) + ';package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(here) + ';end')}">Chrome에서 열기</a>`) : ''}</section>` : '') + '<h1>우리 여행 열기</h1><section class="card"><form data-form="open"><label class="f">비밀문장<input type="password" name="pw" autocomplete="current-password" required></label><label style="display:flex;gap:12px;align-items:center;min-height:48px"><input type="checkbox" name="keep" checked style="width:26px;height:26px">이 휴대폰에서 기억하기</label><button class="b p">열기</button></form><p class="sub" style="margin-top:12px">여행 정보는 잠긴 채로 저장돼 있어요. SOS는 잠겨 있어도 열려요.</p></section>';
   }

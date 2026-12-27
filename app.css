@@ -53,3 +53,12 @@ header .t{font-family:"Playfair Display",Georgia,"Times New Roman",serif;font-st
 .spot .x{display:block;text-decoration:none;color:inherit}.spot h3 small,.row h3 small{display:block;font-size:15px;font-weight:600;color:var(--sub)}.side{float:right;margin:0 0 6px 10px;display:grid;gap:8px;justify-items:end}.side .b{min-width:64px;min-height:48px}
 .fare{border:2px solid var(--line);border-radius:12px;padding:12px;margin-top:12px}.fare .sum{font-size:22px;margin:4px 0 8px}.lv:empty{display:none}.lv{margin:10px 0 0;font-weight:700}.go{background:var(--okb);border-color:#6DBB91}output{font-weight:700}.bk{margin-top:8px}
 .bk summary{gap:6px}.bk summary::before{margin-right:2px}
+
+/* v1.17 공유 단추와 공유 창, 끝난 일, 비자 상태. 좁은 화면에서도 제목은 한 줄 */
+header .shr{background:#26365F;color:#fff;padding:0}header .shr svg{width:24px;height:24px}
+@media(max-width:430px){header{gap:7px}header .t{font-size:17px;letter-spacing:.01em}header .t small{font-size:12px;letter-spacing:.08em}header .shr,header .back{min-width:44px;padding:0}}
+@media(max-width:380px){header .t{font-size:16px;letter-spacing:0}}
+dialog.share{border:0;border-radius:var(--r);padding:16px;width:min(440px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow:auto;color:var(--ink);background:#fff}dialog.share::backdrop{background:rgba(13,27,56,.6)}
+.share .sh{display:flex;align-items:center;gap:8px}.share h2{flex:1;margin:0}.share .x{min-width:48px;min-height:48px;border:0;border-radius:12px;background:var(--bg);font-weight:800}.share .u{font-weight:700;margin:6px 0 0;user-select:all;-webkit-user-select:all}.share .kko{background:#FEE500;border-color:#FEE500;color:#191600}
+.share .q{text-align:center;margin-top:10px}.share .qr{width:min(210px,60vw);height:auto;display:block;margin:0 auto 4px;border:1px solid var(--line);border-radius:8px}.share .sub{margin:8px 0 0}.share .st{font-weight:700;color:var(--ok);margin:4px 0 0;min-height:1px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.chk .fin{display:flex;gap:12px;padding:9px 0;min-height:48px;margin:0;border-bottom:1px solid var(--line);color:var(--ok);font-weight:600}.chk .fin:last-child{border:0}.vs{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
