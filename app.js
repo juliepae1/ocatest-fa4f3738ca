@@ -1,4 +1,4 @@
-window.OCA_BOOT={"mode":"enc","version":"v1.19.1","cache":"oca-v1.19.1-s"};
+window.OCA_BOOT={"mode":"enc","version":"v1.19.3","cache":"oca-v1.19.3-s"};
 const ICONS={"home":"<path d=\"M3.5 11.5 12 4l8.5 7.5\"/><path d=\"M6 9.8V20h4.5v-5.5h3V20H18V9.8\"/>","calendar":"<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"2\"/><path d=\"M3.5 10h17M8 3v4M16 3v4\"/><path d=\"M7.5 13.5h1M11.5 13.5h1M15.5 13.5h1M7.5 17h1M11.5 17h1\"/>","train":"<rect x=\"5.5\" y=\"3\" width=\"13\" height=\"13.5\" rx=\"3\"/><path d=\"M5.5 10h13M9.5 5.5h5\"/><circle cx=\"9\" cy=\"13.3\" r=\".9\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"15\" cy=\"13.3\" r=\".9\" fill=\"currentColor\" stroke=\"none\"/><path d=\"m8.5 16.5-2.2 4M15.5 16.5l2.2 4M7.4 19h9.2\"/>","bed":"<path d=\"M4 12.5V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4.5\"/><path d=\"M7 12.5v-2.2a1 1 0 0 1 1-1h2.6a1 1 0 0 1 1 1v2.2M12.4 12.5v-2.2a1 1 0 0 1 1-1H16a1 1 0 0 1 1 1v2.2\"/><rect x=\"2.5\" y=\"12.5\" width=\"19\" height=\"5.5\" rx=\"1.6\"/><path d=\"M4.5 18v2.5M19.5 18v2.5\"/>","compass":"<circle cx=\"12\" cy=\"12\" r=\"8.8\"/><path d=\"m15.8 8.2-2.3 5.3-5.3 2.3 2.3-5.3z\"/>","map":"<path d=\"M2.5 6.5v14l6-3 7 3 6-3v-14l-6 3-7-3z\"/><path d=\"M8.5 3.5v14M15.5 6.5v14\"/>","passport":"<rect x=\"5.5\" y=\"3\" width=\"13\" height=\"18\" rx=\"2\"/><circle cx=\"12\" cy=\"10.5\" r=\"3.2\"/><path d=\"M8.8 10.5h6.4M12 7.3c-1 1-1.4 2-1.4 3.2s.4 2.2 1.4 3.2c1-1 1.4-2 1.4-3.2S13 8.3 12 7.3M9 17h6\"/>","wifi":"<path d=\"M3.5 9.5a12 12 0 0 1 17 0M6.5 12.8a7.6 7.6 0 0 1 11 0M9.5 16a3.3 3.3 0 0 1 5 0\"/><circle cx=\"12\" cy=\"19\" r=\".9\" fill=\"currentColor\"/>","wallet":"<path d=\"M19 9.5V7a2 2 0 0 0-2-2H5.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H17a2 2 0 0 0 2-2v-3.5\"/><path d=\"M20.5 9.5h-5a2.5 2.5 0 0 0 0 5h5z\"/>","shield":"<path d=\"M12 3.5 19 6v5.5c0 4.3-3 7.6-7 9-4-1.4-7-4.7-7-9V6z\"/><path d=\"m9 12 2.2 2.2L15.5 10\"/>","grid":"<rect x=\"4\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"13\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"4\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"13\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.5\"/>"};
 const MapOpen=(()=>{
 
@@ -139,7 +139,9 @@ function coverCheck(c) { // 자료가 틀리면 무엇이 틀렸는지 글로 �
   if (!(R > L && R - L === T - B)) return '지도는 정사각형이어야 함'; if (!geo(c.home)) return '출발지'; if (!Array.isArray(c.stops) || !c.stops.length) return '나라가 없음';
   for (const s of c.stops) { if (!txt(s?.n) || !geo(s.ll)) return '나라 자료'; if (!['left', 'right', 'below', 'above'].includes(s.at)) return '이름 자리: ' + s.n; if (!(s.ll[1] > L && s.ll[1] < R && s.ll[0] < T && s.ll[0] > B)) return '지도 밖의 나라: ' + s.n + '. tests/tools/make_cover_map.mjs로 지도를 넓힌다'; } return '';
 }
-const coverHtml = (cfg, o, esc) => `<section class="cover"><div class="ct"><h1><span>${esc(o.brand)}</span> <b>${esc(o.name)}</b></h1><p>${esc(cfg.line)}</p></div><div class="cm"><i style="background-image:url('${esc(o.img)}')"></i><svg role="img" aria-label="${esc('여행하는 길: ' + cfg.stops.map((s) => s.n).join(', '))}"></svg>${o.film ? `<div class="ov"><img src="${esc(o.film.poster)}" alt=""><video muted playsinline preload="auto" aria-hidden="true"></video><button data-act="skip">건너뛰기</button></div>` : ''}</div><div class="cg"><p class="cl">${esc(o.now)}</p>${o.links.map(([h, t]) => `<a href="#${esc(h)}">${esc(t)}</a>`).join('')}<small>위성사진: NASA Earth Observatory</small></div></section>`;
+
+const filmHtml = (film, esc) => `<div class="ov"><img src="${esc(film.poster)}" alt=""><video muted playsinline preload="auto" aria-hidden="true"></video><button data-act="skip">건너뛰기</button></div>`;
+const coverHtml = (cfg, o, esc) => `<section class="cover"><div class="ct"><h1><span>${esc(o.brand)}</span> <b>${esc(o.name)}</b></h1><p>${esc(cfg.line)}</p></div><div class="cm"><i style="background-image:url('${esc(o.img)}')"></i><svg role="img" aria-label="${esc('여행하는 길: ' + cfg.stops.map((s) => s.n).join(', '))}"></svg>${o.film ? filmHtml(o.film, esc) : ''}${o.replay ? '<button class="rp" data-act="film">▶ 영상 보기</button>' : ''}</div><div class="cg"><p class="cl">${esc(o.now)}</p>${o.links.map(([h, t]) => `<a href="#${esc(h)}">${esc(t)}</a>`).join('')}<small>위성사진: NASA Earth Observatory</small></div></section>`;
 function coverFit(cfg, w, h) { // 모든 나라와 이름이 들어가는 가장 큰 크기. k는 지도 그림 한 변의 길이
   const [L, R, T, B] = cfg.box, D = R - L, la = cfg.stops.map((s) => s.ll[0]), lo = cfg.stops.map((s) => s.ll[1]), mid = (a) => (Math.min(...a) + Math.max(...a)) / 2, span = (a) => Math.max(...a) - Math.min(...a);
   let k = Math.min(w * D / (span(lo) + 11.5), h * D / (span(la) + 5.5)); if (w >= 600 && k > w * .94) k = w;
@@ -166,7 +168,7 @@ function coverPlay(root, url, keep, wait = 5000) {
     if (o.contains(document.activeElement)) root.focus({ preventScroll: true }); // 건너뛰기에 있던 초점만 옮긴다
     m.classList.toggle('cut', !!now); m.classList.remove('play'); o.inert = true; if (now) clean(); else setTimeout(clean, 1300);
   };
-  m.classList.add('play'); late = setTimeout(cut, wait); v.muted = true;
+  m.classList.remove('cut'); m.classList.add('play'); late = setTimeout(cut, wait); v.muted = true;
   v.addEventListener('ended', () => end(), on); v.addEventListener('error', cut, on);
   v.addEventListener('playing', () => { clearTimeout(late); o.classList.add('on'); late = setTimeout(cut, (v.duration || 10) * 1000 + 4000); }, { ...on, once: true });
   document.addEventListener('visibilitychange', () => { if (document.hidden) cut(); }, on); matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', cut, on);
@@ -174,7 +176,7 @@ function coverPlay(root, url, keep, wait = 5000) {
   fetch(url).then((r) => { if (!r.ok) throw Error('영상'); return r.blob(); }).then((b) => { keep?.(b); if (done) return; src = URL.createObjectURL(b); v.src = src; return v.play(); }).catch(cut); return end;
 }
 
-return{coverCheck,coverHtml,coverDraw,coverPlay}})();
+return{coverCheck,coverHtml,coverDraw,coverPlay,filmHtml}})();
 // 여행 정보 잠그기. 비밀문장 → PBKDF2(SHA-256, 60만 번) → AES-256-GCM. 비밀문장과 풀린 내용은 저장하지 않는다.
 const Vault = (() => {
   const un = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -571,12 +573,12 @@ if (typeof module !== 'undefined') module.exports = Core;
 
   // ── 첫 화면 ── 앱을 열면 먼저 나온다. 위의 이름을 누르면 다시 볼 수 있다
   // 오프닝은 앱을 열고 한 번만. 움직임 줄이기나 데이터 절약을 켰거나 2G이면 지도만 보인다
-  let shown = false, endFilm = () => {}; const film = () => !shown && !document.hidden && T.cover.film && !window.PICS_DATA && !matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData && !/2g/.test(navigator.connection?.effectiveType ?? '') ? { poster: pic(T.cover.poster), url: `img/${T.cover.film}.mp4` } : null;
+  let shown = false, endFilm = () => {}; const hasFilm = () => T.cover.film && !window.PICS_DATA, filmSrc = () => ({ poster: pic(T.cover.poster), url: `img/${T.cover.film}.mp4` }), film = () => !shown && !document.hidden && hasFilm() && !matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData && !/2g/.test(navigator.connection?.effectiveType ?? '') ? filmSrc() : null;
   // 받은 영상을 이 버전의 저장소에 넣는다. 저장소가 이미 새 버전으로 바뀌었으면 넣지 않는다
   const keepFilm = async (url, b) => { try { await navigator.serviceWorker?.ready; const k = window.OCA_BOOT?.cache; if (!k || !navigator.serviceWorker || !await caches.has(k)) return; const c = await caches.open(k); if (!await c.match(url)) await c.put(url, new Response(b, { headers: { 'content-type': 'video/mp4' } })); } catch { /* 저장 못 해도 앱은 그대로 */ } };
   function cover() {
     const p = ph(), [now, links] = p.phase === 'pre' ? [`출발까지 ${p.left}일`, [['today', '출국 준비 보기'], ['days', '30일 일정 보기']]] : p.phase === 'post' ? ['30일 여행을 마쳤어요', [['days', '30일 다시 보기'], ['money', '가계부와 정산']]] : [`${p.day.n}일째, ${city(p.day.city).ko}`, [['today', '오늘 일정 보기'], ['days', '30일 일정'], ['money', '가계부']]];
-    return Cover.coverHtml(T.cover, { brand: 'ONE CLICK', name: 'ASIA', img: pic(T.cover.img), now, links, film: film() }, esc);
+    return Cover.coverHtml(T.cover, { brand: 'ONE CLICK', name: 'ASIA', img: pic(T.cover.img), now, links, film: film(), replay: hasFilm() }, esc);
   }
   const fit = () => { if (T && parse()[0] === 'cover') try { Cover.coverDraw($('main'), T.cover, esc); } catch { /* 지도를 못 그려도 단추와 SOS는 그대로 쓴다 */ } }; addEventListener('resize', fit);
 
@@ -601,6 +603,8 @@ if (typeof module !== 'undefined') module.exports = Core;
   const ACT = {
     share: () => Share.openShare(SHARE, toast),
     skip: () => endFilm(),
+    // 직접 눌렀을 때는 절전, 움직임 줄이기와 상관없이 틀고 20초까지 기다린다
+    film: () => { const b = document.querySelector('.cm .rp'); if (!b || document.querySelector('.ov')) return; const f = filmSrc(); b.insertAdjacentHTML('beforebegin', Cover.filmHtml(f, esc)); shown = true; endFilm = Cover.coverPlay($('main'), f.url, (x) => keepFilm(f.url, x), 20000); },
     back: () => history.length > 1 ? history.back() : (location.hash = 'today'),
     preview: () => { location.hash = 'preview'; },
     cancel: () => { editing = null; draw(1); },
